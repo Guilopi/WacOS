@@ -897,7 +897,9 @@ static void DoUpdate() {
         Fail(b); g_workOk = false; g_workDone = true; return;
     }
     Status(T(L"Conferindo o pacote (SHA-256)…", L"Checking the package (SHA-256)…")); g_progress = 0.54f;
-    if (!g_rel.sha.empty() && Sha256File(zip) != g_rel.sha) { Fail(T(L"O arquivo baixado não bate com o publicado (SHA-256). Nada foi instalado.", L"The download doesn't match the published package (SHA-256). Nothing was installed.")); g_workOk = false; g_workDone = true; return; }
+    // sem o SHA-256 publicado não instala (antes a conferência era pulada e o pacote rodava assim mesmo)
+    if (g_rel.sha.size() != 64) { Fail(T(L"O GitHub não publicou o SHA-256 deste pacote, então ele não pôde ser conferido. Nada foi instalado.", L"GitHub didn't publish a SHA-256 for this package, so it couldn't be checked. Nothing was installed.")); g_workOk = false; g_workDone = true; return; }
+    if (Sha256File(zip) != g_rel.sha) { Fail(T(L"O arquivo baixado não bate com o publicado (SHA-256). Nada foi instalado.", L"The download doesn't match the published package (SHA-256). Nothing was installed.")); g_workOk = false; g_workDone = true; return; }
     Status(T(L"Extraindo…", L"Extracting…")); g_progress = 0.57f;
     wchar_t sys[MAX_PATH]; GetSystemDirectoryW(sys, MAX_PATH);
     wstring out = tmp + L"\\pacote"; MkDirs(out);

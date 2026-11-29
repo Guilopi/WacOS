@@ -87,10 +87,11 @@ $dh = $h.Clone(); $dh['Accept'] = 'application/octet-stream'
 $ProgressPreference = 'SilentlyContinue'  # the PowerShell progress bar makes downloads very slow
 Invoke-WebRequest -UseBasicParsing -Headers $dh -Uri $asset.url -OutFile $zip
 # the package must be exactly the one GitHub published (the release lists its SHA-256 as "digest")
-if ($asset.digest -match '^sha256:([0-9a-fA-F]{64})$') {
-    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $Matches[1].ToUpper()) { Remove-Item $tmp -Recurse -Force; Fim 'The download does not match the published package (SHA-256). Nothing was installed.' 8 }
-    Write-Host 'SHA-256 checked.'
-}
+# without a published SHA-256 nothing is installed (before, the check was skipped and the package ran anyway)
+if (-not ("$($asset.digest)" -match '^sha256:([0-9a-fA-F]{64})$')) { Remove-Item $tmp -Recurse -Force; Fim 'GitHub did not publish a SHA-256 for this package, so it could not be checked. Nothing was installed.' 8 }
+$esperado = $Matches[1].ToUpper()
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $esperado) { Remove-Item $tmp -Recurse -Force; Fim 'The download does not match the published package (SHA-256). Nothing was installed.' 8 }
+Write-Host 'SHA-256 checked.'
 Write-Host 'Extracting...'
 Expand-Archive $zip (Join-Path $tmp 'pacote') -Force
 $script = Get-ChildItem (Join-Path $tmp 'pacote') -Recurse -Filter instalar.ps1 | Select-Object -First 1
