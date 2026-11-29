@@ -34,12 +34,26 @@ static void CleanLegacy(FILE* log) {
 static const wchar_t* WINE_KEY = L"Software\\Classes\\CLSID\\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";  // Win+E
 static const wchar_t* WINE_CMD = L"Software\\Classes\\CLSID\\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\\shell\\opennewwindow\\command";
 
-static std::wstring BackupPath() {
+std::wstring PastaDados() {
     PWSTR p = nullptr;
-    std::wstring out;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &p))) { out = std::wstring(p) + L"\\Arquivos"; CoTaskMemFree(p); }
-    CreateDirectoryW(out.c_str(), nullptr);
-    return out + L"\\padrao-backup.txt";
+    std::wstring raiz;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &p))) raiz = p;
+    CoTaskMemFree(p);
+    if (raiz.empty()) return L"";
+    std::wstring velha = raiz + L"\\Arquivos", nova = raiz + L"\\WacOS\\Finder";
+    if (GetFileAttributesW(nova.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        CreateDirectoryW((raiz + L"\\WacOS").c_str(), nullptr);
+        DWORD at = GetFileAttributesW(velha.c_str());
+        if (at != INVALID_FILE_ATTRIBUTES && (at & FILE_ATTRIBUTE_DIRECTORY) && !(at & FILE_ATTRIBUTE_REPARSE_POINT) &&
+            !MoveFileExW(velha.c_str(), nova.c_str(), 0) && GetFileAttributesW(nova.c_str()) == INVALID_FILE_ATTRIBUTES)
+            return velha;  // não deu para mover (arquivo em uso): continua na antiga e tenta de novo na próxima vez
+        CreateDirectoryW(nova.c_str(), nullptr);
+    }
+    return nova;
+}
+
+static std::wstring BackupPath() {
+    return PastaDados() + L"\\padrao-backup.txt";
 }
 
 static bool ReadDefault(const wchar_t* key, std::wstring& v) {

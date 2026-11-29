@@ -5412,9 +5412,7 @@ enum OptId {
 };
 
 static std::wstring OptionsFile() {
-    std::wstring dir = KnownFolder(FOLDERID_RoamingAppData) + L"\\Arquivos";
-    CreateDirectoryW(dir.c_str(), nullptr);
-    return dir + L"\\opcoes.txt";
+    return PastaDados() + L"\\opcoes.txt";
 }
 
 static void SaveOptions() {
@@ -6008,7 +6006,7 @@ static std::wstring PickerOwnerExe() {
     for (auto& c : exe) c = towlower(c);
     return exe;
 }
-static std::wstring PickerMemoryFile() { return KnownFolder(FOLDERID_RoamingAppData) + L"\\Arquivos\\escolher.txt"; }
+static std::wstring PickerMemoryFile() { return PastaDados() + L"\\escolher.txt"; }
 static std::vector<std::pair<std::wstring, std::wstring>> PickerMemory() {
     std::vector<std::pair<std::wstring, std::wstring>> m;
     FILE* f = nullptr;
@@ -7091,9 +7089,7 @@ static std::vector<Fav> g_favs;
 static bool g_favsLoaded;
 
 static std::wstring FavoritesFile() {
-    std::wstring dir = KnownFolder(FOLDERID_RoamingAppData) + L"\\Arquivos";
-    CreateDirectoryW(dir.c_str(), nullptr);
-    return dir + L"\\favoritos.txt";
+    return PastaDados() + L"\\favoritos.txt";
 }
 
 static void SaveFavorites() {

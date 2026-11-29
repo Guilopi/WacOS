@@ -15,6 +15,11 @@
 #include <algorithm>
 #include "../comum/idioma.h"
 
+// Pasta dos dados do Finder (opções de visualização, tags, backup do "Finder no lugar do Explorador"):
+// %APPDATA%\WacOS\Finder. Era %APPDATA%\Arquivos (o nome antigo do Finder): na primeira chamada a pasta antiga é
+// movida para a nova, com tudo dentro. Definida em padrao.cpp.
+std::wstring PastaDados();
+
 void Log(const wchar_t* fmt, ...);
 // Caminho do WacOSFinder.exe (no modo nativo, dentro do explorer.exe, GetModuleFileName(nullptr) seria o explorer)
 void ExePath(wchar_t* out, DWORD n);

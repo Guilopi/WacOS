@@ -30,12 +30,7 @@ std::map<std::wstring, std::pair<unsigned, std::wstring>> index;  // caminho em 
 bool loaded = false;
 
 std::wstring AppDataFile(const wchar_t* name) {
-    PWSTR p = nullptr;
-    std::wstring dir;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &p))) dir = std::wstring(p) + L"\\Arquivos";
-    CoTaskMemFree(p);
-    CreateDirectoryW(dir.c_str(), nullptr);
-    return dir + L"\\" + name;
+    return PastaDados() + L"\\" + name;
 }
 
 std::wstring Key(const std::wstring& path) {
