@@ -2422,13 +2422,14 @@ void Open(int row, bool reveal) {
     case K_AI: siri::Perguntar(r.target); break;
     case K_WEB: {
         std::wstring u = L"https://www.google.com/search?q=";
-        for (wchar_t c : r.target) {
-            if (iswalnum(c) && c < 128) u += c;
-            else if (c == L' ') u += L'+';
-            else {  // UTF-8 com %XX
-                char b[8]; int n = WideCharToMultiByte(CP_UTF8, 0, &c, 1, b, 8, nullptr, nullptr);
-                for (int i = 0; i < n; i++) { wchar_t h[4]; swprintf_s(h, L"%%%02X", (unsigned char)b[i]); u += h; }
-            }
+        // UTF-8 do texto inteiro (um caractere por vez quebrava os pares substitutos: emoji viravam "�" na busca)
+        int nu = WideCharToMultiByte(CP_UTF8, 0, r.target.c_str(), (int)r.target.size(), nullptr, 0, nullptr, nullptr);
+        std::string u8(nu > 0 ? nu : 0, '\0');
+        if (nu > 0) WideCharToMultiByte(CP_UTF8, 0, r.target.c_str(), (int)r.target.size(), u8.data(), nu, nullptr, nullptr);
+        for (unsigned char c : u8) {
+            if (c < 128 && isalnum(c)) u += (wchar_t)c;
+            else if (c == ' ') u += L'+';
+            else { wchar_t h[4]; swprintf_s(h, L"%%%02X", c); u += h; }  // %XX
         }
         shell::Abrir(L"open", u.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
         break;

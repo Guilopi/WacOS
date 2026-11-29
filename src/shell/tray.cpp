@@ -64,7 +64,8 @@ int tray::PrivacyBits() {
 static void Apply(TrayIcon& c, const NotifyIconData32& n) {
     if (n.uFlags & NIF_MESSAGE) c.callback = n.uCallbackMessage;
     if (n.uFlags & NIF_ICON) { if (c.icon) DestroyIcon(c.icon); c.icon = n.hIcon ? CopyIcon((HICON)(ULONG_PTR)n.hIcon) : nullptr; }
-    if (n.uFlags & NIF_TIP) c.tip = n.szTip;
+    // o texto vem de outro processo e pode não ter o 0 do fim: lê no máximo os 128 caracteres do campo
+    if (n.uFlags & NIF_TIP) c.tip.assign(n.szTip, wcsnlen(n.szTip, _countof(n.szTip)));
     if ((n.uFlags & NIF_STATE) && (n.dwStateMask & NIS_HIDDEN)) c.hidden = (n.dwState & NIS_HIDDEN) != 0;
     if (n.uFlags & NIF_GUID) c.guid = n.guidItem;
 }

@@ -7509,6 +7509,38 @@ static void PickerRecall(Launch& L) {
 }
 
 // false: não é pasta nossa (pasta especial etc.) e foi repassado ao Explorador.
+// Marca da Web (Mark of the Web): um .zip baixado tem o fluxo "Zone.Identifier", que o Windows usa para o
+// SmartScreen e para bloquear as macros do Office. O Explorador passa essa marca para cada arquivo que descompacta;
+// o tar.exe não passa, então um programa ou documento baixado dentro de um .zip perdia a proteção. Aqui ela é
+// copiada para todos os arquivos que saíram do .zip (atalhos de pasta e junções não são seguidos).
+static void PassaMarcaDaWeb(const std::wstring& zip, const std::wstring& dest) {
+    std::string marca;
+    HANDLE f = CreateFileW((zip + L":Zone.Identifier").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;  // o .zip não veio da internet
+    char b[4096]; DWORD n = 0;
+    while (marca.size() < 65536 && ReadFile(f, b, sizeof(b), &n, nullptr) && n) marca.append(b, n);
+    CloseHandle(f);
+    if (marca.empty()) return;
+    std::vector<std::wstring> pastas{ dest };
+    int total = 0;
+    while (!pastas.empty() && total < 200000) {
+        std::wstring dir = pastas.back(); pastas.pop_back();
+        WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        do {
+            if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L"..")) continue;
+            std::wstring p = dir + L"\\" + fd.cFileName;
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { pastas.push_back(p); continue; }
+            HANDLE z = CreateFileW((p + L":Zone.Identifier").c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+            if (z != INVALID_HANDLE_VALUE) { DWORD w = 0; WriteFile(z, marca.data(), (DWORD)marca.size(), &w, nullptr); CloseHandle(z); total++; }
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    Log(L"zip: marca da Web passada a %d arquivo(s)", total);
+}
+
 static bool ResolveStart(Launch& L) {
     std::wstring& start = L.start;
     // "D:\" vem como D:" (a barra final escapa a aspa na linha de comando)
@@ -7544,6 +7576,7 @@ static bool ResolveStart(Launch& L) {
                 CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
             }
             Log(L"zip: %ls -> %ls (%lu)", start.c_str(), dest.c_str(), code);
+            PassaMarcaDaWeb(start, dest);  // também se o tar parou no meio: o que já saiu fica marcado
             if (code == 0) { start = dest; at = FILE_ATTRIBUTE_DIRECTORY; }
             else {  // não deu (zip com senha, formato estranho): o Explorador abre
                 RemoveDirectoryW(dest.c_str());
