@@ -3404,8 +3404,16 @@ void HostGancho() {
     if (g_hostProc) return;
     if (HANDLE h = OpenFileMappingW(FILE_MAP_READ, FALSE, GANCHO_MAPA)) {
         if (auto* m = (GanchoMapa*)MapViewOfFile(h, FILE_MAP_READ, 0, 0, sizeof(GanchoMapa))) {
-            if (m->tamanho == sizeof(GanchoMapa) && m->gancho32[0])
-                if (HMODULE d = LoadLibraryW(m->gancho32))
+            // só carrega a carregadora da MESMA pasta desta DLL (bin\obj\mj): o caminho vem de um mapa com nome,
+            // que outro processo pode ter criado antes do Shell (ver MapaConfiavel em src\shell\janelas.cpp)
+            wchar_t alvo[520];
+            lstrcpynW(alvo, m->gancho32, 520);
+            const wchar_t* fa = wcsrchr(alvo, L'\\');
+            const wchar_t* fm = wcsrchr(g_meuCaminho, L'\\');
+            bool mesmaPasta = fa && fm && (fa - alvo) == (fm - g_meuCaminho) && !_wcsnicmp(alvo, g_meuCaminho, fa - alvo) &&
+                              !wcsstr(fa, L"..") && !_wcsnicmp(fa + 1, L"WacOSGancho32", 13);
+            if (m->tamanho == sizeof(GanchoMapa) && alvo[0] && mesmaPasta)
+                if (HMODULE d = LoadLibraryW(alvo))
                     if (auto p = (HOOKPROC)GetProcAddress(d, "GetMsgProc")) { g_hostMod = d; g_hostProc = p; }
             UnmapViewOfFile(m);
         }

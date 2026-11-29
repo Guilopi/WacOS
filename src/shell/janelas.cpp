@@ -14,6 +14,7 @@
 #include "../comum/jogos.h"
 #include "../comum/gancho_mapa.h"
 #include <shellapi.h>
+#include <aclapi.h>
 #include <shlobj.h>
 #include <map>
 #include <set>
@@ -354,6 +355,27 @@ void CALLBACK OnCreate(HWINEVENTHOOK, DWORD, HWND h, LONG obj, LONG, DWORD, DWOR
     PostMessageW(h, WM_NULL, 0, 0);  // a thread processa uma mensagem e a DLL entra antes de mostrar
 }
 
+// Segurança do mapa (gancho_mapa.h): a carregadora, presente em todos os apps com o gancho, faz LoadLibrary do
+// caminho escrito no mapa. Um processo de integridade baixa (sandbox) consegue criar "Local\WacOSGanchoMapa1"
+// antes do Shell; aí o CreateFileMappingW do Shell só abre o mapa DELE, que pode reescrever o caminho e fazer os
+// apps de integridade média carregarem a DLL que ele quiser (fuga da sandbox). Um mapa que já existia só é aceito
+// sem rótulo explícito abaixo de Médio (criado pelo Shell anterior ou por outro processo do mesmo nível).
+bool MapaConfiavel(HANDLE h) {
+    PACL sacl = nullptr; PSECURITY_DESCRIPTOR sd = nullptr;
+    if (GetSecurityInfo(h, SE_KERNEL_OBJECT, LABEL_SECURITY_INFORMATION, nullptr, nullptr, nullptr, &sacl, &sd) != ERROR_SUCCESS)
+        return false;  // sem como conferir: não confia
+    bool ok = true;
+    if (sacl) for (DWORD i = 0; i < sacl->AceCount; i++) {
+        ACE_HEADER* a = nullptr;
+        if (!GetAce(sacl, i, (LPVOID*)&a) || a->AceType != SYSTEM_MANDATORY_LABEL_ACE_TYPE) continue;
+        PSID sid = (PSID)&((SYSTEM_MANDATORY_LABEL_ACE*)a)->SidStart;
+        if (!IsValidSid(sid) || !*GetSidSubAuthorityCount(sid)) { ok = false; continue; }
+        if (*GetSidSubAuthority(sid, *GetSidSubAuthorityCount(sid) - 1) < SECURITY_MANDATORY_MEDIUM_RID) ok = false;
+    }
+    LocalFree(sd);
+    return ok;
+}
+
 // Cópia da carregadora com o nome pelo CONTEÚDO (não pela data): recompilar sem mudar o código dá o mesmo arquivo
 // (/Brepro) e o mesmo nome, e o Windows continua usando o mesmo lugar da tabela de ganchos.
 std::wstring CopiaPorConteudo(const std::wstring& file, const wchar_t* prefix) {
@@ -434,7 +456,14 @@ void janelas::Start() {
     // mapa. Trocar de versão (atualizar, reiniciar o Shell) não gasta mais lugar na tabela de ganchos (erro 126).
     std::wstring gancho = CopiaPorConteudo(DLL_GANCHO, L"WacOSGancho"), gancho32 = tem32 ? CopiaPorConteudo(DLL_GANCHO32, L"WacOSGancho32") : L"";
     if (!g_mapaH) {
+        SetLastError(ERROR_SUCCESS);
         g_mapaH = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(GanchoMapa), GANCHO_MAPA);
+        if (g_mapaH && GetLastError() == ERROR_ALREADY_EXISTS && !MapaConfiavel(g_mapaH)) {
+            // mapa criado por um processo de integridade baixa: não usa a carregadora (ela leria o mapa dele)
+            Log(L"janelas: SEGURANÇA: o mapa " GANCHO_MAPA L" já existia com integridade baixa; a carregadora fica desligada");
+            CloseHandle(g_mapaH); g_mapaH = nullptr;
+            gancho.clear(); gancho32.clear();
+        }
         if (g_mapaH) g_mapa = (GanchoMapa*)MapViewOfFile(g_mapaH, FILE_MAP_WRITE, 0, 0, sizeof(GanchoMapa));
     }
     if (g_mapa && !gancho.empty()) {
