@@ -676,7 +676,7 @@ Page Geral() {
     std::vector<std::wstring> langs;
     for (int l : idioma::kMenuOrder) langs.push_back(idioma::kInfo[l].native);
     Row lang = Popup(L"Idioma", langs, [] {
-                         int cur = idioma::FromCode(Setting(L"idioma", L"en"));
+                         int cur = idioma::FromCode(Setting(L"idioma", idioma::PadraoCode()));
                          for (int i = 0; i < idioma::COUNT; i++) if (idioma::kMenuOrder[i] == cur) return i;
                          return 0;
                      },

@@ -1246,7 +1246,7 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         }
         static int lastLang = -1;
         if (lastLang < 0) lastLang = idioma::Current();
-        if (int lang = idioma::FromCode(shell::Setting(L"idioma", L"en")); lang != lastLang) {  // Ajustes > Geral > Idioma
+        if (int lang = idioma::FromCode(shell::Setting(L"idioma", idioma::PadraoCode())); lang != lastLang) {  // Ajustes > Geral > Idioma
             lastLang = lang;
             idioma::Set(lang);
             apps::Relabel();

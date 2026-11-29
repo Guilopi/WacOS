@@ -57,8 +57,119 @@
 using std::wstring;
 
 // ============================================================ textos (português ou inglês, pelo idioma do Windows)
-static bool g_pt;
-static const wchar_t* T(const wchar_t* pt, const wchar_t* en) { return g_pt ? pt : en; }
+static bool g_pt, g_fr;
+// français (Windows en français): pelo texto em inglês
+struct TextoFr { const wchar_t* en; const wchar_t* fr; };
+static const TextoFr kFr[] = {
+    { L"Copying ", L"Copie de " },
+    { L"Quitting WacOS…", L"Fermeture de WacOS…" },
+    { L"WacOS didn't quit. Quit it with Ctrl+Alt+Shift+F12 and try again.", L"WacOS ne s'est pas fermé. Quittez-le avec Ctrl+Alt+Shift+F12 et réessayez." },
+    { L"Switching back from the Rust edition…", L"Retour depuis l'édition Rust…" },
+    { L" file(s) could not be copied. Close the WacOS apps and try again.", L" fichier(s) n'ont pas pu être copiés. Fermez les applis WacOS et réessayez." },
+    { L"Updated.", L"Mis à jour." },
+    { L"Installing fonts…", L"Installation des polices…" },
+    { L"Applying the Mac cursor…", L"Application du curseur du Mac…" },
+    { L"Creating shortcuts…", L"Création des raccourcis…" },
+    { L"Done.", L"Terminé." },
+    { L"Restoring the Windows look of open windows…", L"Retour à l'apparence Windows des fenêtres ouvertes…" },
+    { L"Removing autostart and shortcuts…", L"Suppression du démarrage automatique et des raccourcis…" },
+    { L"Restoring the Windows icons…", L"Restauration des icônes de Windows…" },
+    { L"Some Windows icons were not restored. The install folder stays (the backups are in it); try uninstalling again.", L"Certaines icônes de Windows n'ont pas été restaurées. Le dossier d'installation est conservé (les sauvegardes s'y trouvent) ; relancez la désinstallation." },
+    { L"Restoring the cursor and fonts…", L"Restauration du curseur et des polices…" },
+    { L"Deleting files…", L"Suppression des fichiers…" },
+    { L"Clearing the icon cache…", L"Vidage du cache des icônes…" },
+    { L"Some files were in use and go away after a restart.", L"Certains fichiers étaient utilisés : ils seront supprimés au prochain redémarrage." },
+    { L"WacOS was removed.", L"WacOS a été supprimé." },
+    { L"GitHub refused the request (HTTP %lu). Try again in a few minutes.", L"GitHub a refusé la demande (HTTP %lu). Réessayez dans quelques minutes." },
+    { L"Couldn't reach GitHub. Check your connection and try again.", L"Impossible de joindre GitHub. Vérifiez votre connexion et réessayez." },
+    { L"The latest release on GitHub has no .zip package.", L"La dernière version sur GitHub n'a pas de paquet .zip." },
+    { L"Downloading ", L"Téléchargement de " },
+    { L"Downloading… %.0f of %.0f MB", L"Téléchargement… %.0f sur %.0f Mo" },
+    { L"The download failed (HTTP %lu). Try again.", L"Le téléchargement a échoué (HTTP %lu). Réessayez." },
+    { L"The download failed (couldn't reach GitHub). Try again.", L"Le téléchargement a échoué (GitHub injoignable). Réessayez." },
+    { L"Checking the package (SHA-256)…", L"Vérification du paquet (SHA-256)…" },
+    { L"GitHub didn't publish a SHA-256 for this package, so it couldn't be checked. Nothing was installed.", L"GitHub n'a pas publié de SHA-256 pour ce paquet : il n'a pas pu être vérifié. Rien n'a été installé." },
+    { L"The download doesn't match the published package (SHA-256). Nothing was installed.", L"Le fichier téléchargé ne correspond pas au paquet publié (SHA-256). Rien n'a été installé." },
+    { L"Extracting…", L"Extraction…" },
+    { L"The downloaded package has no WacOS programs.", L"Le paquet téléchargé ne contient pas les programmes de WacOS." },
+    { L"Uninstall", L"Désinstaller" },
+    { L"Removal", L"Suppression" },
+    { L"Summary", L"Résumé" },
+    { L"Software Update", L"Mise à jour" },
+    { L"Installation", L"Installation" },
+    { L"Introduction", L"Introduction" },
+    { L"Installation Type", L"Type d'installation" },
+    { L"Apps", L"Applis" },
+    { L"Uninstall WacOS", L"Désinstaller WacOS" },
+    { L"Update WacOS", L"Mettre à jour WacOS" },
+    { L"Install WacOS", L"Installer WacOS" },
+    { L"Continue", L"Continuer" },
+    { L"Go Back", L"Retour" },
+    { L"Welcome to the WacOS Installer", L"Bienvenue dans l'installateur de WacOS" },
+    { L"WacOS brings macOS to Windows 11: menu bar, Dock, Finder, Spotlight, Control Center and Liquid Glass, in native C++.", L"WacOS apporte macOS sur Windows 11 : barre de menus, Dock, Finder, Spotlight, Centre de contrôle et Liquid Glass, en C++ natif." },
+    { L"You'll choose the full WacOS, only the apps, or only the Mac title bars. Everything is installed for your user only, without administrator rights, and can be undone later in Installed apps.", L"Vous choisirez WacOS complet, seulement les applis ou seulement les barres de titre Mac. Tout s'installe pour votre utilisateur uniquement, sans droits administrateur, et peut être annulé plus tard dans Applications installées." },
+    { L"Version: ", L"Version : " },
+    { L"WacOS is free for personal, non-commercial use. It is source-available, not open source. © 2026 renzyxx. All rights reserved. Apple, macOS and related names and icons belong to Apple Inc.; this project is not affiliated with Apple.", L"WacOS est gratuit pour un usage personnel et non commercial. Son code est consultable, mais ce n'est pas un logiciel libre. © 2026 renzyxx. Tous droits réservés. Apple, macOS et les noms et icônes associés appartiennent à Apple Inc. ; ce projet n'est pas affilié à Apple." },
+    { L"WacOS is already installed on this PC. What would you like to do?", L"WacOS est déjà installé sur ce PC. Que voulez-vous faire ?" },
+    { L"Update to ", L"Mettre à jour vers " },
+    { L"Check for updates", L"Rechercher des mises à jour" },
+    { L"Replaces the programs with these ones; your settings and choices stay.", L"Remplace les programmes par ceux-ci ; vos réglages et vos choix sont conservés." },
+    { L"Looks for the latest version on GitHub and installs it; your settings stay.", L"Cherche la dernière version sur GitHub et l'installe ; vos réglages sont conservés." },
+    { L"Change what's installed", L"Modifier ce qui est installé" },
+    { L"Full WacOS, only the apps, or only the title bars.", L"WacOS complet, seulement les applis ou seulement les barres de titre." },
+    { L"Removes everything and brings back the Windows look.", L"Supprime tout et rétablit l'apparence de Windows." },
+    { L"Full WacOS", L"WacOS complet" },
+    { L"Menu bar, Dock, Finder, Spotlight and all apps, replacing the taskbar.", L"Barre de menus, Dock, Finder, Spotlight et toutes les applis, à la place de la barre des tâches." },
+    { L"Only the apps", L"Seulement les applis" },
+    { L"The apps you pick, in the Start menu. Your taskbar stays as it is.", L"Les applis de votre choix, dans le menu Démarrer. Votre barre des tâches ne change pas." },
+    { L"Only the Mac title bars", L"Seulement les barres de titre Mac" },
+    { L"The Mac buttons and title bar on other programs' windows.", L"Les boutons et la barre de titre du Mac sur les fenêtres des autres programmes." },
+    { L"Apps and title bars", L"Applis et barres de titre" },
+    { L"Both, without replacing the taskbar.", L"Les deux, sans remplacer la barre des tâches." },
+    { L"Open WacOS when you sign in", L"Ouvrir WacOS à l'ouverture de session" },
+    { L"Turn on the title bars when you sign in", L"Activer les barres de titre à l'ouverture de session" },
+    { L"Use the Mac cursor", L"Utiliser le curseur du Mac" },
+    { L"Install the SF Pro fonts (for the exact Mac look)", L"Installer les polices SF Pro (pour l'apparence exacte du Mac)" },
+    { L"Add Music and QuickTime to \"Open with\"", L"Ajouter Musique et QuickTime à « Ouvrir avec »" },
+    { L"WacOS and its apps will be closed during installation.", L"WacOS et ses applis seront fermés pendant l'installation." },
+    { L"Choose the apps", L"Choisissez les applis" },
+    { L"Select All", L"Tout sélectionner" },
+    { L"Select None", L"Ne rien sélectionner" },
+    { L"Install", L"Installer" },
+    { L"Checking for updates…", L"Recherche de mises à jour…" },
+    { L"Try Again", L"Réessayer" },
+    { L"WacOS is up to date (", L"WacOS est à jour (" },
+    { L"Close", L"Fermer" },
+    { L"A new version is available: ", L"Une nouvelle version est disponible : " },
+    { L"Installed: ", L"Installée : " },
+    { L"unknown", L"inconnue" },
+    { L"Update", L"Mettre à jour" },
+    { L"WacOS will be closed and removed: programs, shortcuts, autostart, and the fonts and cursor it installed. The taskbar and windows go back to the Windows look.", L"WacOS va être fermé et supprimé : programmes, raccourcis, démarrage automatique, ainsi que les polices et le curseur qu'il a installés. La barre des tâches et les fenêtres retrouvent l'apparence de Windows." },
+    { L"Also delete my WacOS settings (notes, reminders, events and contacts are kept)", L"Supprimer aussi mes réglages WacOS (les notes, rappels, événements et contacts sont conservés)" },
+    { L"Clear the Windows icon cache (the desktop flickers)", L"Vider le cache des icônes de Windows (le bureau clignote)" },
+    { L"Uninstalling…", L"Désinstallation…" },
+    { L"Updating…", L"Mise à jour…" },
+    { L"Installing…", L"Installation…" },
+    { L"Something went wrong", L"Un problème est survenu" },
+    { L"WacOS was uninstalled.", L"WacOS a été désinstallé." },
+    { L"WacOS was updated.", L"WacOS a été mis à jour." },
+    { L"The installation was completed successfully.", L"L'installation s'est terminée avec succès." },
+    { L"To quit WacOS: Ctrl+Alt+Shift+F12\nEmergency exit (brings Explorer back): Ctrl+Alt+Shift+F11", L"Pour quitter WacOS : Ctrl+Alt+Shift+F12\nSortie de secours (rétablit l'Explorateur) : Ctrl+Alt+Shift+F11" },
+    { L"The apps are in the Start menu, in the WacOS folder.", L"Les applis se trouvent dans le menu Démarrer, dossier WacOS." },
+    { L"Open WacOS now", L"Ouvrir WacOS maintenant" },
+    { L"Turn on the title bars now", L"Activer les barres de titre maintenant" },
+    { L"Can't install from here", L"Installation impossible depuis ce dossier" },
+    { L"Open the downloads page", L"Ouvrir la page de téléchargement" },
+    { L"Preparing…", L"Préparation…" },
+    { L"Copying WacOSFinder.exe", L"Copie de WacOSFinder.exe" },
+    { L"WacOS didn't quit.", L"WacOS ne s'est pas fermé." },
+    { L"This folder doesn't have the WacOS programs. Download the ready-made package (WacOS-<date>.zip) from the downloads page, extract it and open WacOSSetup.exe from inside it.", L"Ce dossier ne contient pas les programmes de WacOS. Téléchargez le paquet prêt à l'emploi (WacOS-<date>.zip) depuis la page de téléchargement, extrayez-le et ouvrez le WacOSSetup.exe qu'il contient." },
+};
+static const wchar_t* T(const wchar_t* pt, const wchar_t* en) {
+    if (g_pt) return pt;
+    if (g_fr) for (const auto& t : kFr) if (!wcscmp(t.en, en)) return t.fr;
+    return en;
+}
 
 // ============================================================ caminhos e utilidades
 static wstring g_self, g_selfDir, g_src, g_dest, g_log;
@@ -1439,6 +1550,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR cmdLine, int) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     g_pt = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE;
+    g_fr = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_FRENCH;
     wchar_t me[MAX_PATH]; GetModuleFileNameW(nullptr, me, MAX_PATH); g_self = me; g_selfDir = Parent(g_self);
     g_dest = Env(L"LOCALAPPDATA") + L"\\Programs\\WacOS";
     g_log = g_dest + L"\\instalacao.log";

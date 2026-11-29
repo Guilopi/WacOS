@@ -151,7 +151,7 @@ bool GoldenMenus() { return backdrop::Liquid() && backdrop::Current().golden; }
 bool GoldenIcon(const std::wstring& label) {
     // macOS 27: o menu da Apple tem símbolo nestes. (O if estava no fim do comentário da linha do for: o laço
     // devolvia false no 1º item e nenhum menu ganhava símbolo.)
-    for (const wchar_t* k : { L"Ajustes", L"Settings", L"System Settings", L"Preferências", L"Preferences", L"Sobre Este", L"About This", L"App Store", L"Microsoft Store" })
+    for (const wchar_t* k : { L"Ajustes", L"Settings", L"System Settings", L"Preferências", L"Preferences", L"Sobre Este", L"About This", L"Paramètres", L"Préférences", L"À propos", L"App Store", L"Microsoft Store" })
         if (label.rfind(k, 0) == 0) return true;
     return false;
 }
@@ -416,8 +416,8 @@ std::wstring OurSettingsPage(Level* l, const Item& it) {
     if (!explorer) return L"";
     std::wstring t;
     for (wchar_t c : it.label) if (c != L'&') t += towlower(c);
-    if (t == L"display settings" || t == L"configurações de exibição" || t == L"configurações de vídeo" || t == L"configurações da tela") return L"telas";
-    if (t == L"personalize" || t == L"personalizar") return L"fundo";
+    if (t == L"display settings" || t == L"configurações de exibição" || t == L"configurações de vídeo" || t == L"configurações da tela" || t == L"paramètres d’affichage" || t == L"paramètres d'affichage") return L"telas";
+    if (t == L"personalize" || t == L"personalizar" || t == L"personnaliser") return L"fundo";
     return L"";
 }
 

@@ -613,7 +613,8 @@ void Take(HWND dlg) {
     std::wstring q, file;
     // substituir: "x.wav already exists." / "x.wav já existe." + "Do you want to replace it?"
     wchar_t cap[128] = {}; GetWindowTextW(dlg, cap, 128);
-    bool saveAs = !_wcsicmp(cap, L"Confirm Save As") || !_wcsicmp(cap, L"Confirmar Salvar como");
+    bool saveAs = !_wcsicmp(cap, L"Confirm Save As") || !_wcsicmp(cap, L"Confirmar Salvar como") ||
+                  !_wcsicmp(cap, L"Confirmer l’enregistrement") || !_wcsicmp(cap, L"Confirmer l'enregistrement");
     bool achou = false;
     std::wstring name;
     for (auto& t : texts) {
@@ -621,6 +622,7 @@ void Take(HWND dlg) {
         for (auto& c : l) c = towlower(c);
         size_t at = l.find(L" already exists");
         if (at == std::wstring::npos) at = l.find(L" já existe");
+        if (at == std::wstring::npos) at = l.find(L" existe déjà");  // Windows en français
         if (at == std::wstring::npos || at == 0) continue;
         name = t.substr(0, at); achou = true;
         break;
@@ -860,7 +862,8 @@ bool IsDeleteDialog(HWND h) {
     wchar_t t[128] = {}; GetWindowTextW(h, t, 128);
     for (auto s : { L"Delete File", L"Delete Folder", L"Delete Multiple Items", L"Delete Shortcut",
                     L"Excluir Arquivo", L"Excluir Pasta", L"Excluir Vários Itens", L"Excluir Atalho",
-                    L"Confirm Save As", L"Confirmar Salvar como", L"Confirmar Salvar Como" })
+                    L"Supprimer le fichier", L"Supprimer le dossier", L"Supprimer plusieurs éléments", L"Supprimer le raccourci",
+                    L"Confirm Save As", L"Confirmar Salvar como", L"Confirmar Salvar Como", L"Confirmer l’enregistrement", L"Confirmer l'enregistrement" })
         if (!_wcsicmp(t, s)) return true;
     return false;
 }

@@ -320,9 +320,9 @@ static void Classify(const MItem& m, int& group, int& rank) {
     for (auto& v : open) if (m.verb == v.verb) { group = G_OPEN; rank = v.rank; return; }
     for (auto& v : org) if (m.verb == v.verb) { group = G_ORG; rank = v.rank; return; }
     if (HasSub(m)) {
-        if (StartsWith(m.label, L"Novo") || StartsWith(m.label, L"New")) { group = G_OPEN; rank = -1; return; }
-        if (StartsWith(m.label, L"Abrir com") || StartsWith(m.label, L"Open with")) { group = G_OPEN; rank = 4; return; }
-        if (StartsWith(m.label, L"Enviar para") || StartsWith(m.label, L"Send to")) { group = G_ORG; rank = 7; return; }
+        if (StartsWith(m.label, L"Novo") || StartsWith(m.label, L"New") || StartsWith(m.label, L"Nouveau")) { group = G_OPEN; rank = -1; return; }
+        if (StartsWith(m.label, L"Abrir com") || StartsWith(m.label, L"Open with") || StartsWith(m.label, L"Ouvrir avec")) { group = G_OPEN; rank = 4; return; }
+        if (StartsWith(m.label, L"Enviar para") || StartsWith(m.label, L"Send to") || StartsWith(m.label, L"Envoyer vers")) { group = G_ORG; rank = 7; return; }
     }
     group = G_MORE; rank = 50;
 }

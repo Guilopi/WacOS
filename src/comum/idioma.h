@@ -44,14 +44,25 @@ inline int FromCode(std::wstring_view c) {
     return EN;
 }
 
+// Sem `idioma=` no ajustes.txt: o idioma do Windows, se for um dos da lista (senão inglês). Só kernel32.
+inline const wchar_t* PadraoCode() {
+    switch (PRIMARYLANGID(GetUserDefaultUILanguage())) {
+    case LANG_PORTUGUESE: return L"pt"; case LANG_SPANISH: return L"es"; case LANG_FRENCH: return L"fr";
+    case LANG_GERMAN: return L"de"; case LANG_ITALIAN: return L"it"; case LANG_JAPANESE: return L"ja";
+    case LANG_CHINESE: return L"zh"; case LANG_KOREAN: return L"ko"; case LANG_RUSSIAN: return L"ru";
+    case LANG_POLISH: return L"pl"; case LANG_TURKISH: return L"tr";
+    default: return L"en";
+    }
+}
+
 // Lê `idioma=` em %APPDATA%\Shell\ajustes.txt (sem shell32: a DLL das janelas também pode usar isto).
 inline int ReadFile() {
     wchar_t ad[MAX_PATH];
     DWORD n = GetEnvironmentVariableW(L"APPDATA", ad, MAX_PATH);
-    if (!n || n >= MAX_PATH) return EN;  // inglês é o padrão
+    if (!n || n >= MAX_PATH) return FromCode(PadraoCode());  // o idioma do Windows
     FILE* f = nullptr;
-    if (_wfopen_s(&f, (std::wstring(ad) + L"\\Shell\\ajustes.txt").c_str(), L"r, ccs=UTF-8") || !f) return EN;
-    int lang = EN;  // sem a linha idioma=: inglês
+    if (_wfopen_s(&f, (std::wstring(ad) + L"\\Shell\\ajustes.txt").c_str(), L"r, ccs=UTF-8") || !f) return FromCode(PadraoCode());
+    int lang = FromCode(PadraoCode());  // sem a linha idioma=: o idioma do Windows
     wchar_t line[512];
     while (fgetws(line, 512, f)) {
         if (wcsncmp(line, L"idioma=", 7) == 0) lang = FromCode(line + 7);
