@@ -268,7 +268,7 @@ fn leopard() -> bool {
     !t && if *GLASS_SET.get() { GLASS.get().leopard } else { FILE_THEME.lock().unwrap().3 }
 }
 fn golden_icon(l: &str) -> bool {
-    ["Ajustes", "Settings", "System Settings", "Preferências", "Preferences", "Sobre Este", "About This", "App Store", "Microsoft Store"].iter().any(|k| l.starts_with(k))
+    ["Ajustes", "Settings", "System Settings", "Preferências", "Preferences", "Sobre Este", "About This", "Paramètres", "Réglages", "Préférences", "À propos", "App Store", "Microsoft Store"].iter().any(|k| l.starts_with(k))
 }
 
 /// Ícone do Tahoe (glifo da Segoe Fluent Icons) pelo nome do item, para os menus que não escolhem os seus; 0 = nenhum
@@ -366,7 +366,7 @@ pub fn auto_icon(label: &str) -> u16 {
     if has("configurações de tela") || has("exibição") || has("display") {
         return 0xE7F4;
     }
-    if has("personalizar") || has("personalize") || has("aparência") {
+    if has("personalizar") || has("personalize") || has("personnaliser") || has("aparência") {
         return 0xE771;
     }
     if has("ajustes") || has("configura") || has("preferências") || has("settings") || has("opções") {
@@ -752,13 +752,13 @@ fn classify(m: &MItem) -> (usize, i32) {
         return (G_ORG, v.1);
     }
     if has_sub(m) {
-        if starts_with(&m.label, "Novo") || starts_with(&m.label, "New") {
+        if starts_with(&m.label, "Novo") || starts_with(&m.label, "New") || starts_with(&m.label, "Nouveau") {
             return (G_OPEN, -1);
         }
-        if starts_with(&m.label, "Abrir com") || starts_with(&m.label, "Open with") {
+        if starts_with(&m.label, "Abrir com") || starts_with(&m.label, "Open with") || starts_with(&m.label, "Ouvrir avec") {
             return (G_OPEN, 4);
         }
-        if starts_with(&m.label, "Enviar para") || starts_with(&m.label, "Send to") {
+        if starts_with(&m.label, "Enviar para") || starts_with(&m.label, "Send to") || starts_with(&m.label, "Envoyer vers") {
             return (G_ORG, 7);
         }
     }

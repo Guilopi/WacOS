@@ -19,9 +19,7 @@ use crate::pasta::*;
 use crate::tags;
 
 fn favorites_file() -> std::path::PathBuf {
-    let dir = std::path::PathBuf::from(known_folder(&FOLDERID_RoamingAppData)).join("Arquivos");
-    let _ = std::fs::create_dir_all(&dir);
-    dir.join("favoritos.txt")
+    comum::util::pasta_finder().join("favoritos.txt")
 }
 pub fn save_favorites() {
     if crate::modo_foto() {

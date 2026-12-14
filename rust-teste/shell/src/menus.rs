@@ -188,7 +188,7 @@ fn menu_r() -> f32 {
 }
 /// macOS 27: o menu da Apple tem símbolo só nestes
 fn golden_icon(label: &str) -> bool {
-    ["Ajustes", "Settings", "System Settings", "Preferências", "Preferences", "Sobre Este", "About This", "App Store", "Microsoft Store"].iter().any(|k| label.starts_with(k))
+    ["Ajustes", "Settings", "System Settings", "Preferências", "Preferences", "Sobre Este", "About This", "Paramètres", "Réglages", "Préférences", "À propos", "App Store", "Microsoft Store"].iter().any(|k| label.starts_with(k))
 }
 /// Tahoe: um símbolo (Segoe Fluent Icons) pelo nome do item (o mesmo de menu/context_menu.cpp AutoIcon)
 pub fn auto_icon(label: &str) -> u16 {
@@ -226,7 +226,7 @@ pub fn auto_icon(label: &str) -> u16 {
         (&|| has("administrador") || has("admin"), 0xEA18),
         (&|| has("papel de parede") || has("wallpaper") || has("fundo da área"), 0xE91B),
         (&|| has("configurações de tela") || has("exibição") || has("display"), 0xE7F4),
-        (&|| has("personalizar") || has("personalize") || has("aparência"), 0xE771),
+        (&|| has("personalizar") || has("personalize") || has("personnaliser") || has("aparência"), 0xE771),
         (&|| has("ajustes") || has("configura") || has("preferências") || has("settings") || has("opções"), 0xE713),
         (&|| st("encerrar") || st("sair") || st("quit") || has("forçar"), 0xE7E8),
         (&|| st("fechar") || st("close"), 0xE8BB),
@@ -726,8 +726,8 @@ fn our_settings_page(native: HWND, it: &Item) -> &'static str {
     }
     let t = it.label.replace('&', "").to_lowercase();
     match t.as_str() {
-        "display settings" | "configurações de exibição" | "configurações de vídeo" | "configurações da tela" => "telas",
-        "personalize" | "personalizar" => "fundo",
+        "display settings" | "configurações de exibição" | "configurações de vídeo" | "configurações da tela" | "paramètres d’affichage" | "paramètres d'affichage" => "telas",
+        "personalize" | "personalizar" | "personnaliser" => "fundo",
         _ => "",
     }
 }

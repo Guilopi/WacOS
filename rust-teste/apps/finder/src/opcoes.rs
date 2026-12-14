@@ -6,7 +6,6 @@ use comum::ctxmenu::Item;
 use comum::windows::Win32::Foundation::*;
 use comum::windows::Win32::Graphics::Direct2D::*;
 use comum::windows::Win32::UI::Input::KeyboardAndMouse::SetCapture;
-use comum::windows::Win32::UI::Shell::FOLDERID_RoamingAppData;
 use comum::windows::Win32::UI::WindowsAndMessaging::*;
 use comum::*;
 
@@ -83,9 +82,7 @@ pub fn apply_folder_view() {
 }
 
 fn options_file() -> std::path::PathBuf {
-    let dir = std::path::PathBuf::from(known_folder(&FOLDERID_RoamingAppData)).join("Arquivos");
-    let _ = std::fs::create_dir_all(&dir);
-    dir.join("opcoes.txt")
+    comum::util::pasta_finder().join("opcoes.txt")
 }
 fn view_num(v: View) -> i32 {
     match v {

@@ -62,9 +62,7 @@ fn delete_key(key: &str) {
     }
 }
 fn backup_path() -> std::path::PathBuf {
-    let d = std::path::PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join("Arquivos");
-    let _ = std::fs::create_dir_all(&d);
-    d.join("padrao-backup.txt")
+    comum::util::pasta_finder().join("padrao-backup.txt")
 }
 /// tira o verbo "arquivos" das versões antigas (pastas e discos) e o verbo padrão que apontava para ele
 fn clean_legacy(l: &mut Vec<String>) {

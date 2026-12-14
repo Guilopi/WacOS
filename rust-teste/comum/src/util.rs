@@ -476,3 +476,23 @@ pub fn passa_marca_da_web(origem: &std::path::Path, pasta: &std::path::Path) -> 
     }
     total
 }
+
+/// Pasta dos dados do Finder (opções de visualização, tags, favoritos, a última pasta do Abrir/Salvar e o backup do
+/// "Finder no lugar do Explorador"): %APPDATA%\WacOS\Finder. Era %APPDATA%\Arquivos (o nome antigo do Finder): na
+/// primeira chamada a pasta antiga é movida para a nova, com tudo dentro; se não der para mover (arquivo em uso),
+/// continua na antiga e tenta de novo na próxima vez. Cria a pasta.
+pub fn pasta_finder() -> std::path::PathBuf {
+    use std::os::windows::fs::MetadataExt;
+    let raiz = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default());
+    let velha = raiz.join("Arquivos");
+    let nova = raiz.join("WacOS").join("Finder");
+    if !nova.exists() {
+        let _ = std::fs::create_dir_all(raiz.join("WacOS"));
+        let e_pasta = std::fs::symlink_metadata(&velha).is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0);
+        if e_pasta && std::fs::rename(&velha, &nova).is_err() && !nova.exists() {
+            return velha;
+        }
+        let _ = std::fs::create_dir_all(&nova);
+    }
+    nova
+}

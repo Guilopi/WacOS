@@ -166,7 +166,7 @@ fn owner_exe() -> String {
     }
 }
 fn memory_file() -> std::path::PathBuf {
-    std::path::PathBuf::from(known_folder(&FOLDERID_RoamingAppData)).join("Arquivos").join("escolher.txt")
+    comum::util::pasta_finder().join("escolher.txt")
 }
 fn memory() -> Vec<(String, String)> {
     app2d::read_lines(&memory_file()).into_iter().filter_map(|l| l.split_once('=').map(|(a, b)| (a.to_string(), b.to_string()))).collect()

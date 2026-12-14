@@ -22,9 +22,7 @@ pub fn color(i: usize) -> u32 {
 }
 static INDEX: Global<Option<BTreeMap<String, (u32, String)>>> = Global::new(None);
 fn index_file() -> std::path::PathBuf {
-    let d = std::path::PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join("Arquivos");
-    let _ = std::fs::create_dir_all(&d);
-    d.join("etiquetas.txt")
+    comum::util::pasta_finder().join("etiquetas.txt")
 }
 fn index() -> &'static mut BTreeMap<String, (u32, String)> {
     INDEX.get().get_or_insert_with(|| {

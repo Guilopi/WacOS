@@ -2450,8 +2450,7 @@ fn generic_titles(app: Option<&App>) -> Vec<String> {
     ["Arquivo", "Editar", "Janela", "Ajuda"].iter().map(|t| tr(t)).collect()
 }
 fn finder_show_hidden() -> bool {
-    let dir = known_folder(&FOLDERID_RoamingAppData);
-    let Ok(txt) = std::fs::read_to_string(format!("{dir}\\Arquivos\\opcoes.txt")) else { return false };
+    let Ok(txt) = std::fs::read_to_string(comum::util::pasta_finder().join("opcoes.txt")) else { return false };
     txt.lines().find_map(|l| l.strip_prefix("ocultos=")).is_some_and(|v| v.trim() != "0")
 }
 fn generic_menu(title: &str, app: Option<&App>) -> Vec<Item> {
