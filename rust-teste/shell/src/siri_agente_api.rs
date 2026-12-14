@@ -204,6 +204,29 @@ fn ag_destrutivo(cmd: &str) -> bool {
     l.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_')).any(|t| PALAVRAS.contains(&t))
 }
 
+/// Fork (Guilopi/WacOS): quem decide é a pessoa, não o modelo. O user_confirmed vem do próprio serviço e a lista de
+/// palavras do ag_destrutivo é fácil de contornar ("Start-Process cmd '/c del ...'", nomes montados em pedaços, -enc...):
+/// um texto lido da web pelo agente poderia mandar rodar qualquer coisa. Por isso cada script aparece numa janela do
+/// Windows, inteiro, antes de rodar, e só roda com "Sim". Para voltar ao comportamento de antes (sem perguntar), o
+/// ajuste ilha_ia_agente_confirmar=0 no ajustes.txt.
+fn ag_pessoa_aprova(cmd: &str) -> bool {
+    use comum::windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO};
+    if shell::setting("ilha_ia_agente_confirmar", "1") == "0" {
+        return true;
+    }
+    let mut script: String = cmd.chars().take(1500).collect();
+    if cmd.chars().count() > 1500 {
+        script += "\n…";
+    }
+    let pergunta = match comum::idioma::current() {
+        comum::idioma::FR => "L'assistant IA veut exécuter ce script PowerShell sur votre PC, avec votre compte. Autoriser ?",
+        comum::idioma::PT => "O assistente de IA quer rodar este script do PowerShell no seu PC, com a sua conta. Permitir?",
+        _ => "The AI assistant wants to run this PowerShell script on your PC, with your account. Allow it?",
+    };
+    let texto = format!("{pergunta}\n\n{script}");
+    unsafe { MessageBoxW(None, &HSTRING::from(texto), w!("WacOS"), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND) == IDYES }
+}
+
 /// roda um script do PowerShell (sem janela, num job, com tempo) e devolve a saída e os erros, cortados
 fn ag_roda_powershell(script: &str, cancel: &dyn Fn() -> bool) -> String {
     let dir = std::env::temp_dir().join("WacOS-Siri");
@@ -311,6 +334,9 @@ fn pergunta_agente_api(pv: &sr::Provedor, modelo: &str, cab: &str, sistema: &str
             } else if ag_destrutivo(&cmd) && !confirmado {
                 log!("siri agente: comando recusado (parece destrutivo, sem confirmação)");
                 "NOT RUN: this looks destructive or hard to undo. Tell the user exactly what it would do and ask them to confirm; only after they confirm, call again with user_confirmed=true.".to_string()
+            } else if !ag_pessoa_aprova(&cmd) {
+                log!("siri agente: a pessoa não aprovou o script");
+                "NOT RUN: the user declined this script in the confirmation dialog. Do not retry it; ask the user what they want instead.".to_string()
             } else {
                 log!("siri agente: roda um script ({} letras{})", cmd.chars().count(), if confirmado { ", confirmado" } else { "" });
                 ag_roda_powershell(&cmd, &cancel)
