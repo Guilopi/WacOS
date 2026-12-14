@@ -701,6 +701,42 @@ fn hook_proc(m: HMODULE) -> HOOKPROC {
 fn load(path: &str) -> HMODULE {
     unsafe { LoadLibraryW(pc(&wz(path))).unwrap_or_default() }
 }
+/// Segurança do mapa (gancho_mapa.h): a carregadora, presente em todos os apps com o gancho, faz LoadLibrary do caminho
+/// escrito no mapa. Um processo de integridade baixa (sandbox) consegue criar "Local\WacOSGanchoMapa1" antes do Shell;
+/// aí o CreateFileMappingW só abre o mapa DELE, que pode reescrever o caminho e fazer os apps de integridade média
+/// carregarem a DLL que ele quiser (fuga da sandbox). Um mapa que já existia só é aceito sem rótulo explícito abaixo de
+/// Médio (criado pelo Shell anterior ou por outro processo do mesmo nível).
+unsafe fn mapa_confiavel(h: HANDLE) -> bool {
+    use comum::windows::Win32::Security::Authorization::{GetSecurityInfo, SE_KERNEL_OBJECT};
+    use comum::windows::Win32::System::SystemServices::{SECURITY_MANDATORY_MEDIUM_RID, SYSTEM_MANDATORY_LABEL_ACE_TYPE};
+    let mut sacl: *mut ACL = std::ptr::null_mut();
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    if GetSecurityInfo(h, SE_KERNEL_OBJECT, LABEL_SECURITY_INFORMATION, None, None, None, Some(&mut sacl), Some(&mut sd)) != ERROR_SUCCESS {
+        return false; // sem como conferir: não confia
+    }
+    let mut ok = true;
+    if !sacl.is_null() {
+        for i in 0..(*sacl).AceCount as u32 {
+            let mut ace: *mut core::ffi::c_void = std::ptr::null_mut();
+            if GetAce(sacl, i, &mut ace).is_err() || ace.is_null() {
+                continue;
+            }
+            if (*(ace as *const ACE_HEADER)).AceType as u32 != SYSTEM_MANDATORY_LABEL_ACE_TYPE {
+                continue;
+            }
+            let sid = PSID(std::ptr::addr_of_mut!((*(ace as *mut SYSTEM_MANDATORY_LABEL_ACE)).SidStart) as *mut _);
+            if !IsValidSid(sid).as_bool() || *GetSidSubAuthorityCount(sid) == 0 {
+                ok = false;
+                continue;
+            }
+            if *GetSidSubAuthority(sid, (*GetSidSubAuthorityCount(sid) - 1) as u32) < SECURITY_MANDATORY_MEDIUM_RID as u32 {
+                ok = false;
+            }
+        }
+    }
+    let _ = LocalFree(HLOCAL(sd.0));
+    ok
+}
 pub fn start() {
     let st = s();
     if !st.dll.is_invalid() {
@@ -744,12 +780,21 @@ pub fn start() {
         let tem32 = GetSystemWow64DirectoryW(Some(&mut wow)) > 0;
         let wow = from_w(&wow);
         let copy32 = if tem32 { own_copy(DLL_WINDOW32, "WacOSWindow32") } else { String::new() };
-        let gancho = carregadora(DLL_GANCHO);
-        let gancho32 = if tem32 { carregadora(DLL_GANCHO32) } else { String::new() };
+        let mut gancho = carregadora(DLL_GANCHO);
+        let mut gancho32 = if tem32 { carregadora(DLL_GANCHO32) } else { String::new() };
         if st.mapa_h.is_invalid() {
+            SetLastError(ERROR_SUCCESS);
             if let Ok(m) = CreateFileMappingW(INVALID_HANDLE_VALUE, None, PAGE_READWRITE, 0, std::mem::size_of::<GanchoMapa>() as u32, w!("Local\\WacOSGanchoMapa1")) {
-                st.mapa_h = m;
-                st.mapa = MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, std::mem::size_of::<GanchoMapa>()).Value as usize;
+                if GetLastError() == ERROR_ALREADY_EXISTS && !mapa_confiavel(m) {
+                    // mapa criado por um processo de integridade baixa: não usa a carregadora (ela leria o mapa dele)
+                    log!("janelas: SEGURANÇA: o mapa Local\\WacOSGanchoMapa1 já existia com integridade baixa; a carregadora fica desligada");
+                    let _ = CloseHandle(m);
+                    gancho.clear();
+                    gancho32.clear();
+                } else {
+                    st.mapa_h = m;
+                    st.mapa = MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, std::mem::size_of::<GanchoMapa>()).Value as usize;
+                }
             }
         }
         if st.mapa != 0 && !gancho.is_empty() {

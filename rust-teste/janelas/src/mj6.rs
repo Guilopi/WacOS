@@ -477,8 +477,18 @@ fn host_gancho() {
             let v = MapViewOfFile(h, FILE_MAP_READ, 0, 0, std::mem::size_of::<GanchoMapa>());
             if !v.Value.is_null() {
                 let mp = &*(v.Value as *const GanchoMapa);
-                if mp.tamanho as usize == std::mem::size_of::<GanchoMapa>() && mp.gancho32[0] != 0 {
-                    if let Ok(d) = LoadLibraryW(PCWSTR(mp.gancho32.as_ptr())) {
+                // copia o caminho para fora do mapa e só carrega uma WacOSGancho32*.dll da MESMA pasta desta DLL
+                // (bin\obj\mj): o mapa tem nome e outro processo pode tê-lo criado antes do Shell
+                let mut alvo = [0u16; 520];
+                alvo[..519].copy_from_slice(&mp.gancho32[..519]);
+                let alvo_txt = String::from_utf16_lossy(&alvo[..alvo.iter().position(|&c| c == 0).unwrap_or(519)]);
+                let pasta = |s: &str| s.rsplit_once('\\').map(|(d, f)| (d.to_lowercase(), f.to_lowercase()));
+                let mesma_pasta = match (pasta(&alvo_txt), MEU_CAMINHO.get().and_then(|s| pasta(s))) {
+                    (Some((da, fa)), Some((dm, _))) => da == dm && !fa.contains("..") && fa.starts_with("wacosgancho32"),
+                    _ => false,
+                };
+                if mp.tamanho as usize == std::mem::size_of::<GanchoMapa>() && alvo[0] != 0 && mesma_pasta {
+                    if let Ok(d) = LoadLibraryW(PCWSTR(alvo.as_ptr())) {
                         if let Some(p) = GetProcAddress(d, s!("GetMsgProc")) {
                             st.m = d;
                             st.proc_ = p as isize;
