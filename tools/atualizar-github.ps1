@@ -61,7 +61,7 @@ $asset = @($rel.assets) | Where-Object { $_.name -like '*.zip' } | Select-Object
 if (-not $asset) { Fim 'The latest release has no .zip package.' 8 }
 $url = [string]$asset.browser_download_url
 # only a package of the project itself, and only with its SHA-256 (GitLab issue #3: fail closed)
-if (-not $url.StartsWith($origem, [StringComparison]::OrdinalIgnoreCase)) { Fim 'The package is not on the WacOS project. Nothing was installed.' 8 }
+if (-not $url.StartsWith($origem, [StringComparison]::OrdinalIgnoreCase) -or $url -match '\.\.|%2e') { Fim 'The package is not on the WacOS project. Nothing was installed.' 8 }
 if (-not ([string]$asset.digest -match '^sha256:([0-9a-fA-F]{64})$')) { Fim 'The package has no SHA-256 to check. Nothing was installed.' 8 }
 $sha = $Matches[1].ToUpper()
 $tmp = Join-Path $env:TEMP ('wacos-atualizar-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))

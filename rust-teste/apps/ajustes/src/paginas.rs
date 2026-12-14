@@ -765,6 +765,23 @@ use comum::windows::Win32::System::SystemInformation::GetTickCount;
 pub fn atualizacao() -> Page {
     let i = sys::about();
     let mut p = Page::default();
+    if !comum::edicao::ATUALIZA_PELO_GITHUB {
+        // fork (Guilopi/WacOS): o build oficial trocaria estes programas pelos de lá, sem as correções do fork. Nada de
+        // procurar nem de instalar daqui: só a versão instalada e como atualizar
+        let atual = std::fs::read_to_string(format!("{}\\bin\\versao.txt", upd_root())).ok().and_then(|t| t.lines().next().map(|l| l.trim_start_matches('\u{FEFF}').trim().to_string())).unwrap_or_default();
+        let nota = if comum::idioma::current() == comum::idioma::FR {
+            "Cette version de WacOS est compilée depuis votre fork : elle ne se met pas à jour toute seule, pour que la version officielle ne remplace pas ses corrections. Pour la mettre à jour, récupérez le fork (git pull), recompilez-le et relancez WacOSSetup.exe.".to_string()
+        } else {
+            comum::idioma::tr_pick(
+                "Esta versão do WacOS é compilada do seu fork: ela não se atualiza sozinha, para a versão oficial não trocar as correções dela. Para atualizar, baixe o fork (git pull), compile de novo e abra o WacOSSetup.exe.",
+                "This WacOS is built from your fork: it doesn't update itself, so the official build can't replace its fixes. To update, pull the fork (git pull), build it again and run WacOSSetup.exe.",
+            )
+        };
+        p.groups.push(g(vec![value_s("Versão instalada", &if atual.is_empty() { tr("desconhecida") } else { atual }), note(&nota)], "WacOS", ""));
+        p.groups.push(g(vec![button("O Windows Update cuida das atualizações deste computador.", "Abrir o Windows Update…", || open_uri("ms-settings:windowsupdate"), "")], "Windows", ""));
+        p.groups.push(g0(vec![value_s("Instalado", &format!("{} ({})", i.windows, i.build)), link("Atualizações Automáticas", || open_uri("ms-settings:windowsupdate-options"), 0, 0)]));
+        return p;
+    }
     let mut u = UPD.lock().unwrap().clone().unwrap_or_default();
     if u.state == 0 {
         if crate::modo_foto() {

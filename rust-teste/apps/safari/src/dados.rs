@@ -395,6 +395,18 @@ pub fn dominio(url: &str) -> String {
     h.trim_start_matches("www.").to_lowercase()
 }
 
+/// A chave das permissões por site (câmera, microfone, localização...): o domínio, mas o que foi permitido em
+/// https://site não vale para http://site (uma página sem cifra pode ter sido trocada no caminho e ganharia a câmera
+/// ou o microfone). http fica numa chave própria.
+pub fn chave_permissao(url: &str) -> String {
+    let d = dominio(url);
+    if url.get(..7).is_some_and(|s| s.eq_ignore_ascii_case("http://")) {
+        format!("http://{d}")
+    } else {
+        d
+    }
+}
+
 // ---------------------------------------------------------------- ajustes do Safari
 #[derive(Clone, Debug)]
 pub struct Ajustes {

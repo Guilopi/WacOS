@@ -330,6 +330,11 @@ fn desempacotar(zip: &[u8], para: &Path) -> bool {
 
 /// baixa e instala uma extensão da loja (numa thread; o fim chega como web::Ev::ExtBaixada)
 pub fn instalar_da_loja(id: &str) {
+    // o id vira nome de pasta (e a pasta é apagada antes de desempacotar): só um id de loja de verdade, 32 letras a–p
+    // (o --instalar-ext da linha de comando chegava aqui sem conferência: "..\\" apagaria outra pasta)
+    if id.len() != 32 || !id.chars().all(|c| ('a'..='p').contains(&c)) {
+        return;
+    }
     if a().privado || a().instalando.iter().any(|x| x == id) {
         return;
     }

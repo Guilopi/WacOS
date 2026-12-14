@@ -37,7 +37,9 @@ pub const PROG_PREVIEW: &str = if UNICA { "SequoiaPreview.Image" } else { "WacOS
 pub const CAP_PREVIEW: &str = if UNICA { "Software\\SequoiaShell\\Preview\\Capabilities" } else { "Software\\WacOS-Rust\\Preview\\Capabilities" };
 pub const REG_PREVIEW: &str = if UNICA { "WacOS Preview" } else { "WacOS (Rust) Preview" };
 /// procurar e instalar versões novas pelo GitHub (no beta as releases são do C++: nunca; na única, sim)
-pub const ATUALIZA_PELO_GITHUB: bool = UNICA;
+/// Fork (Guilopi/WacOS, branche rust-securite): nunca. As releases do GitHub/GitLab são o build oficial e trocariam
+/// estes programas (com as correções de segurança e o francês deste fork) pelos de lá; atualizar = compilar o fork.
+pub const ATUALIZA_PELO_GITHUB: bool = false;
 
 /// pasta da instalação desta edição
 pub fn pasta_instalacao() -> String {

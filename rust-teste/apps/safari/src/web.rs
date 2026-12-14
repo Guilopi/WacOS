@@ -408,7 +408,7 @@ fn configurar(id: u32, ctl: ICoreWebView2Controller) {
             &PermissionRequestedEventHandler::create(Box::new(move |_, args| {
                 let Some(args) = args else { return Ok(()) };
                 let u = texto_de(|p| args.Uri(p));
-                let dom = dados::dominio(&u);
+                let dom = dados::chave_permissao(&u);
                 let mut k = COREWEBVIEW2_PERMISSION_KIND::default();
                 let _ = args.PermissionKind(&mut k);
                 let tipo = tipo_permissao(k);

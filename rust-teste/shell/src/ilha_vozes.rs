@@ -11,6 +11,9 @@ const SUB_VOZES: usize = 10;
 const VZ_REV: &str = "670c4b326e8dfbdbbe6c14a9c5f56d4bb93dcd05";
 const VZ_MOTOR_URL: &str = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip";
 const VZ_MOTOR_MB: u64 = 22_477_236;
+/// o SHA-256 do piper_windows_amd64.zip da release 2023.11.14-2 (o motor é um .exe: o tamanho só não basta; como os
+/// modelos do Whisper em comum::whisper, só abre o que confere)
+const VZ_MOTOR_SHA256: &str = "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea";
 const K_VOZES: u64 = 0x5E2E_0001;
 
 /// uma voz do catálogo
@@ -558,6 +561,10 @@ fn vz_baixa(v: VozPiper) {
             });
             let zip = d.join("piper.zip.baixando");
             if !vz_curl(VZ_MOTOR_URL, &zip, VZ_MOTOR_MB, 0) {
+                return falha(tr("O motor Piper não baixou"));
+            }
+            if comum::whisper::sha256(&zip) != VZ_MOTOR_SHA256 {
+                let _ = std::fs::remove_file(&zip);
                 return falha(tr("O motor Piper não baixou"));
             }
             let ok = vz_roda("tar.exe", &["-xf", &zip.to_string_lossy(), "-C", &d.to_string_lossy()]).is_some_and(|o| o.status.success());
