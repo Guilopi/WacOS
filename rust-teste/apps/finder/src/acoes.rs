@@ -280,6 +280,10 @@ pub fn expand_one(z: &str) -> Option<String> {
                 run_hidden(&format!("\"{sys}\\tar.exe\" -x -f \"{z}\" -C \"{tmp}\""))
             }
         };
+        if code == 0 {
+            // a marca da Web do .zip passa para o que saiu dele (o Explorador faz o mesmo)
+            comum::util::passa_marca_da_web(std::path::Path::new(z), std::path::Path::new(&tmp));
+        }
         let itens: Vec<std::fs::DirEntry> = std::fs::read_dir(&tmp).map(|r| r.flatten().collect()).unwrap_or_default();
         if code != 0 || itens.is_empty() {
             let _ = std::fs::remove_dir_all(&tmp);

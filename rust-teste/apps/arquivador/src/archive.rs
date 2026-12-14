@@ -981,6 +981,8 @@ pub fn extract(
         },
     )?;
     cancelled(cancel)?;
+    // a marca da Web do arquivo compactado passa para o que saiu dele (o Explorador faz o mesmo)
+    comum::util::passa_marca_da_web(path, &payload);
     let roots = fs::read_dir(&payload)?.collect::<io::Result<Vec<_>>>()?;
     let (source, name, directory) = if let [only] = roots.as_slice() {
         (

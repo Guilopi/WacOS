@@ -435,3 +435,44 @@ pub fn nome_chromium(exe: &str, descricao: &str) -> Option<String> {
     }
     None
 }
+
+/// Marca da Web (Mark of the Web): um arquivo baixado tem o fluxo "Zone.Identifier", que o Windows usa para o SmartScreen
+/// e para bloquear as macros do Office. O Explorador passa essa marca para cada arquivo que descompacta; o Finder e a
+/// Utilidade de Arquivamento descompactam sozinhos, então um programa ou documento baixado dentro de um .zip perdia a
+/// proteção. Copia a marca do arquivo compactado `origem` para todos os arquivos da pasta `pasta` (a pasta temporária
+/// onde a descompactação acabou de escrever; links e junções não são seguidos). Devolve quantos arquivos marcou.
+pub fn passa_marca_da_web(origem: &std::path::Path, pasta: &std::path::Path) -> usize {
+    use std::os::windows::fs::MetadataExt;
+    const REPARSE: u32 = 0x400; // FILE_ATTRIBUTE_REPARSE_POINT
+    let mut fluxo = origem.as_os_str().to_owned();
+    fluxo.push(":Zone.Identifier");
+    let marca = match std::fs::read(&fluxo) {
+        Ok(m) if !m.is_empty() && m.len() <= 65536 => m,
+        _ => return 0, // não veio da internet (ou o disco não tem fluxos)
+    };
+    let mut pastas = vec![pasta.to_path_buf()];
+    let mut total = 0;
+    while let Some(dir) = pastas.pop() {
+        let Ok(itens) = std::fs::read_dir(&dir) else { continue };
+        for item in itens.flatten() {
+            let p = item.path();
+            let Ok(md) = std::fs::symlink_metadata(&p) else { continue };
+            if md.file_attributes() & REPARSE != 0 {
+                continue;
+            }
+            if md.is_dir() {
+                pastas.push(p);
+                continue;
+            }
+            let mut alvo = p.into_os_string();
+            alvo.push(":Zone.Identifier");
+            if std::fs::write(&alvo, &marca).is_ok() {
+                total += 1;
+            }
+            if total >= 200_000 {
+                return total;
+            }
+        }
+    }
+    total
+}
